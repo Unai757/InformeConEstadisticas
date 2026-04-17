@@ -4,6 +4,7 @@ import java.sql.*;
 
 public class Main {
     public static void main(String[] args) {
+        //Creamos la primera consulta en donde buscamos el top 5 ciclistas con mejor rendimiento, donde sumamos sus puntos, hacemos su media y contamos las veces que han participado
         System.out.println("--------------------------------------------------------");
         System.out.println("Primera consulta: TOP 5 ciclistas con mejor rendimiento");
         String sql = "SELECT CICLISTA.NOMBRE as ciclista_nombre, CICLISTA.NACIONALIDAD AS nacionalidad, " +
@@ -13,6 +14,8 @@ public class Main {
 
 
         try (Connection conn = DriverManager.getConnection(DBConfig.getUrl(), DBConfig.getUser(), DBConfig.getPassword())) {
+
+            //Creamos los statement con try with resources para que se cierren automaticamente
 
 
             try (Statement stmt = conn.createStatement();
@@ -31,16 +34,19 @@ public class Main {
 
             System.out.println("--------------------------------------------------------");
             System.out.println("Segunda consulta: Comparativa de equipos");
-            String sql2="SELECT EQUIPO.NOMBRE as nombre, EQUIPO.PAIS as pais, COUNT(DISTINCT ID_CICLISTA) AS cuentaCiclista, SUM(PARTICIPACION.PUNTOS) as sumaPuntos, ROUND(AVG(CICLISTA.EDAD), 2) as promedio," +
-                    "(SELECT CICLISTA.NOMBRE FROM CICLISTA JOIN PARTICIPACION USING(ID_CICLISTA) " +
-                    "WHERE CICLISTA.ID_EQUIPO=ID_EQUIPO " +
-                    "GROUP BY CICLISTA.NOMBRE " +
-                    "ORDER BY SUM(PARTICIPACION.PUNTOS) DESC " +
-                    "FETCH FIRST 1 ROW ONLY) AS MEJOR_CICLISTA "+
-                    " FROM EQUIPO JOIN CICLISTA USING (ID_EQUIPO) JOIN PARTICIPACION USING (ID_CICLISTA) " +
-                    "GROUP BY EQUIPO.NOMBRE,EQUIPO.PAIS "+
-                    "ORDER BY SUM(PARTICIPACION.PUNTOS) DESC";
-
+            //Ahora tenemos la segunda consulta donde se busca de los mejores equipos con su mejor ciclista, haciendo una subconsulta para sacar al mejor ciclista.
+            String sql2 = "SELECT E.NOMBRE as nombre, E.PAIS as pais, COUNT(DISTINCT C.ID_CICLISTA) AS cuentaCiclista, " +
+                    "SUM(P.PUNTOS) as sumaPuntos, ROUND(AVG(C.EDAD), 2) as promedio, " +
+                    "(SELECT C2.NOMBRE FROM CICLISTA C2 JOIN PARTICIPACION P2 ON C2.ID_CICLISTA = P2.ID_CICLISTA " +
+                    "WHERE C2.ID_EQUIPO = E.ID_EQUIPO " +
+                    "GROUP BY C2.NOMBRE " +
+                    "ORDER BY SUM(P2.PUNTOS) DESC " +
+                    "FETCH FIRST 1 ROW ONLY) AS MEJOR_CICLISTA " +
+                    "FROM EQUIPO E " +
+                    "JOIN CICLISTA C ON E.ID_EQUIPO = C.ID_EQUIPO " +
+                    "JOIN PARTICIPACION P ON C.ID_CICLISTA = P.ID_CICLISTA " +
+                    "GROUP BY E.ID_EQUIPO, E.NOMBRE, E.PAIS " +
+                    "ORDER BY sumaPuntos DESC";
 
             try (Statement stmt2 = conn.createStatement();
                  ResultSet rs2 = stmt2.executeQuery(sql2)) {
@@ -55,6 +61,7 @@ public class Main {
                     System.out.println(equipoNombre+ " - "+pais + " - "+ cuentaCiclista+ " - " + sumaPuntos + " - " + promedio + " - " + mejorCiclista);
                 }
             }
+            //En esta consulta es una consulta para etapas especial donde primero se busca si su distancia es mayor que la media, o igual que la maxima o la minima o que si tiene 10 ciclistas con mas de 10 puntos
             System.out.println("-------------------------------------------------------");
             System.out.println("Tercera consulta: Etapas Especiales");
             String sql3="SELECT NUMERO, ORIGEN, DESTINO, FECHA, DISTANCIA_KM " +
